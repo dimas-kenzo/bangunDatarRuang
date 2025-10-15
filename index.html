@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Tebak Bentuk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10 and IE 11 */
+            user-select: none; /* Standard syntax */
+        }
+        .quiz-card {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .pop-in {
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="bg-blue-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app-container" class="w-full max-w-md mx-auto text-center">
+
+        <!-- Layar Mulai -->
+        <div id="start-screen" class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+            <h1 class="text-4xl font-bold text-blue-600 mb-2">Kuis Tebak Bentuk!</h1>
+            <p class="text-gray-600 mb-6">Ayo kenali bentuk benda di sekitarmu.</p>
+            <div class="text-6xl mb-6">🎨✨</div>
+            <button id="start-btn" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-4 rounded-xl text-2xl shadow-md transition-transform transform hover:scale-105">
+                Mulai
+            </button>
+        </div>
+
+        <!-- Layar Kuis -->
+        <div id="quiz-screen" class="hidden">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <div id="progress-text" class="text-gray-600 font-bold text-lg">Soal 1/20</div>
+                    <div id="score-text" class="text-green-500 font-bold text-lg">Skor: 0</div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-4 mb-6">
+                    <div id="progress-bar" class="bg-blue-500 h-4 rounded-full transition-all duration-300" style="width: 5%"></div>
+                </div>
+                
+                <div class="bg-blue-50 p-8 rounded-xl mb-6">
+                    <div id="emoji-display" class="text-8xl md:text-9xl transition-transform transform"></div>
+                </div>
+                
+                <div id="options-container" class="grid grid-cols-1 gap-4">
+                    <!-- Opsi jawaban akan ditambahkan oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Layar Hasil -->
+        <div id="result-screen" class="hidden">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <h2 class="text-2xl font-bold text-gray-700 mb-2">Kuis Selesai!</h2>
+                <div id="result-emoji" class="text-7xl mb-4"></div>
+                <div id="final-score" class="text-5xl font-bold text-blue-600 mb-4"></div>
+                <p id="motivation-message" class="text-xl text-gray-600 mb-8"></p>
+                <button id="restart-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-4 rounded-xl text-2xl shadow-md transition-transform transform hover:scale-105">
+                    Coba Lagi
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const progressText = document.getElementById('progress-text');
+        const scoreText = document.getElementById('score-text');
+        const progressBar = document.getElementById('progress-bar');
+        const emojiDisplay = document.getElementById('emoji-display');
+        const optionsContainer = document.getElementById('options-container');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const motivationMessageEl = document.getElementById('motivation-message');
+        const resultEmojiEl = document.getElementById('result-emoji');
+
+        // --- Bank Soal ---
+        // Menggunakan emoji yang umum tersedia di berbagai platform
+        const allQuestions = [
+            // 2D Shapes
+            { emoji: '🍕', answer: 'Segitiga', options: ['Lingkaran', 'Persegi'] },
+            { emoji: '🎯', answer: 'Lingkaran', options: ['Persegi', 'Segitiga'] },
+            { emoji: '📱', answer: 'Persegi Panjang', options: ['Persegi', 'Lingkaran'] },
+            { emoji: '🖼️', answer: 'Persegi Panjang', options: ['Persegi', 'Lingkaran'] },
+            { emoji: '✉️', answer: 'Persegi Panjang', options: ['Segitiga', 'Persegi'] },
+            { emoji: '💿', answer: 'Lingkaran', options: ['Segitiga', 'Tabung'] },
+            { emoji: '🎉', answer: 'Segitiga', options: ['Lingkaran', 'Bola'] }, // Potongan semangka
+            { emoji: '🧇', answer: 'Persegi', options: ['Lingkaran', 'Persegi Panjang'] },
+            { emoji: '📖', answer: 'Persegi Panjang', options: ['Persegi', 'Kubus'] }, // Buku terbuka
+            { emoji: '🍪', answer: 'Lingkaran', options: ['Persegi', 'Segitiga'] },
+            
+            // 3D Shapes
+            { emoji: '🎁', answer: 'Kubus', options: ['Balok', 'Bola'] },
+            { emoji: '🧃', answer: 'Balok', options: ['Kubus', 'Tabung'] },
+            { emoji: '🥫', answer: 'Tabung', options: ['Kerucut', 'Balok'] },
+            { emoji: '🍦', answer: 'Kerucut', options: ['Tabung', 'Bola'] },
+            { emoji: '🏀', answer: 'Bola', options: ['Lingkaran', 'Kubus'] },
+            { emoji: '🧊', answer: 'Kubus', options: ['Balok', 'Persegi'] },
+            { emoji: '🧱', answer: 'Balok', options: ['Kubus', 'Tabung'] },
+            { emoji: '🔋', answer: 'Tabung', options: ['Balok', 'Kerucut'] },
+            { emoji: '🌍', answer: 'Bola', options: ['Lingkaran', 'Tabung'] }, // Planet Bumi
+            { emoji: '🥳', answer: 'Kerucut', options: ['Segitiga', 'Tabung'] } // Topi pesta
+        ];
+
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const TOTAL_QUESTIONS = 20;
+
+        // --- Fungsi-fungsi Game ---
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            shuffleArray(allQuestions);
+            questions = allQuestions.slice(0, TOTAL_QUESTIONS);
+            
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('fade-in');
+
+            showNextQuestion();
+        }
+
+        function showNextQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                showResults();
+                return;
+            }
+            
+            updateProgress();
+            
+            const question = questions[currentQuestionIndex];
+            emojiDisplay.textContent = question.emoji;
+            emojiDisplay.classList.remove('pop-in');
+            void emojiDisplay.offsetWidth; // Trigger reflow
+            emojiDisplay.classList.add('pop-in');
+            
+            optionsContainer.innerHTML = '';
+            const options = [question.answer, ...question.options];
+            shuffleArray(options);
+            
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = "w-full bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-bold py-4 px-4 rounded-xl text-xl shadow-md transition-transform transform hover:scale-105";
+                button.onclick = () => handleAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(selectedOption, button) {
+            // Menonaktifkan semua tombol setelah jawaban dipilih
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-yellow-500', 'hover:scale-105');
+                btn.classList.add('opacity-70');
+            });
+
+            const question = questions[currentQuestionIndex];
+            const isCorrect = selectedOption === question.answer;
+
+            if (isCorrect) {
+                score++;
+                button.className = "w-full bg-green-500 text-white font-bold py-4 px-4 rounded-xl text-xl shadow-md transition-all";
+                button.innerHTML += ' <span class="text-2xl">👍</span>';
+            } else {
+                button.className = "w-full bg-red-500 text-white font-bold py-4 px-4 rounded-xl text-xl shadow-md transition-all shake";
+                button.innerHTML += ' <span class="text-2xl">👎</span>';
+                
+                // Menyorot jawaban yang benar
+                Array.from(optionsContainer.children).forEach(btn => {
+                   if(btn.textContent.includes(question.answer)) {
+                       btn.className = "w-full bg-green-500 text-white font-bold py-4 px-4 rounded-xl text-xl shadow-md transition-all";
+                   }
+                });
+            }
+
+            currentQuestionIndex++;
+            setTimeout(() => {
+                showNextQuestion();
+            }, 1200); // Jeda sebelum ke soal berikutnya
+        }
+        
+        function updateProgress() {
+            scoreText.textContent = `Skor: ${score}`;
+            progressText.textContent = `Soal ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+            const progressPercentage = ((currentQuestionIndex + 1) / TOTAL_QUESTIONS) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('fade-in');
+
+            finalScoreEl.textContent = `${score} / ${TOTAL_QUESTIONS}`;
+            
+            const percentage = (score / TOTAL_QUESTIONS) * 100;
+            
+            if (percentage >= 90) {
+                motivationMessageEl.textContent = "Hebat! Kamu juara!";
+                resultEmojiEl.textContent = "🏆🤩";
+            } else if (percentage >= 70) {
+                motivationMessageEl.textContent = "Bagus! Terus tingkatkan ya!";
+                resultEmojiEl.textContent = "👍😊";
+            } else {
+                motivationMessageEl.textContent = "Yuk, belajar lagi biar makin jago!";
+                resultEmojiEl.textContent = "📚🤔";
+            }
+        }
+        
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', () => {
+             resultScreen.classList.add('hidden');
+             startScreen.classList.remove('hidden');
+             startScreen.classList.add('fade-in');
+        });
+
+    </script>
+</body>
+</html>
